@@ -6,6 +6,7 @@ import { EyeOff } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import * as api from "./lib/api";
 import { useReaderStore } from "./hooks/useReaderStore";
+import { useUpdater } from "./hooks/useUpdater";
 import { VerticalSidebar } from "./components/VerticalSidebar";
 import { ReaderToolbar } from "./components/ReaderToolbar";
 import { PdfViewer, type SearchMatch } from "./components/PdfViewer";
@@ -15,12 +16,14 @@ import { HistoryModal } from "./components/HistoryModal";
 import { EmptyState } from "./components/EmptyState";
 import { TabContextMenu } from "./components/TabContextMenu";
 import { UndoToast } from "./components/UndoToast";
+import { UpdateToast } from "./components/UpdateToast";
 import { ErrorToast } from "./components/ErrorToast";
 import { WindowControls } from "./components/WindowControls";
 import type { BookmarkRecord, OutlineNode, TabItem } from "./types/reader";
 
 export function App() {
   const store = useReaderStore();
+  const updater = useUpdater();
   const { activeTab } = store;
 
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -310,6 +313,8 @@ export function App() {
           onTabContextMenu={(e, tab) =>
             setContextMenu({ tab, position: { x: e.clientX, y: e.clientY } })
           }
+          onCheckUpdates={() => void updater.checkForUpdates(false)}
+          checkingUpdates={updater.status === "checking"}
         />
       )}
 
@@ -464,6 +469,15 @@ export function App() {
         toast={store.lastClosedToast}
         onUndo={() => void store.reopenClosedTab()}
         onDismiss={store.dismissToast}
+      />
+
+      <UpdateToast
+        status={updater.status}
+        version={updater.availableVersion}
+        progress={updater.progress}
+        errorMessage={updater.errorMessage}
+        onInstall={() => void updater.installUpdate()}
+        onDismiss={updater.dismiss}
       />
 
       <ErrorToast

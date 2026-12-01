@@ -9,6 +9,7 @@ import {
   Pin,
   PinOff,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Sun,
@@ -33,6 +34,8 @@ interface VerticalSidebarProps {
   onOpenHistory: () => void;
   onToggleTheme: () => void;
   onTabContextMenu: (e: React.MouseEvent, tab: TabItem) => void;
+  onCheckUpdates: () => void;
+  checkingUpdates: boolean;
 }
 
 export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
@@ -52,6 +55,8 @@ export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
   onOpenHistory,
   onToggleTheme,
   onTabContextMenu,
+  onCheckUpdates,
+  checkingUpdates,
 }) => {
   const [filter, setFilter] = useState("");
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -448,10 +453,21 @@ export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
         )}
       </div>
 
-      {/* Footer shortcuts hint */}
+      {/* Footer shortcuts hint & update check */}
       <div className="px-3 py-2 border-t border-[var(--border-subtle)] text-[10px] text-[var(--text-muted)] flex items-center justify-between tabular-nums">
         <span>{tabs.length} open</span>
-        <span>Right-click tab for options</span>
+        <button
+          type="button"
+          onClick={onCheckUpdates}
+          disabled={checkingUpdates}
+          title="Check for updates"
+          className="btn-press flex items-center gap-1 hover:text-[var(--text-primary)] disabled:opacity-50"
+        >
+          <RefreshCw
+            className={`w-3 h-3 ${checkingUpdates ? "animate-spin" : ""}`}
+          />
+          <span>{checkingUpdates ? "Checking..." : "Check updates"}</span>
+        </button>
       </div>
 
       {/* Resize Handle */}

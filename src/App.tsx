@@ -233,6 +233,12 @@ export function App() {
       } else if (key === "0" && activeTab) {
         e.preventDefault();
         store.updateTabReadingState(activeTab.id, { zoom: 1.0 });
+      } else if (e.key === "Home" && activeTab) {
+        e.preventDefault();
+        handleJumpToPage(1);
+      } else if (e.key === "End" && activeTab && activeTab.totalPages > 0) {
+        e.preventDefault();
+        handleJumpToPage(activeTab.totalPages);
       }
     };
 

@@ -170,3 +170,27 @@
   outline: 2px solid #f97316;
   border-radius: 2px;
 }
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root,
+  main {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  [data-pdf-scroller] {
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+}

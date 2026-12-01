@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { AlertTriangle, FolderSearch, Lock, X } from "lucide-react";
 import * as pdfjsLib from "pdfjs-dist";
@@ -50,13 +50,19 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textLayerRef = useRef<HTMLDivElement>(null);
+  const [exactSize, setExactSize] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
 
+  const pageW = exactSize?.width ?? baseWidth;
+  const pageH = exactSize?.height ?? baseHeight;
   const isRotatedSideways = rotation % 180 !== 0;
   const displayWidth = Math.round(
-    (isRotatedSideways ? baseHeight : baseWidth) * zoom
+    (isRotatedSideways ? pageH : pageW) * zoom
   );
   const displayHeight = Math.round(
-    (isRotatedSideways ? baseWidth : baseHeight) * zoom
+    (isRotatedSideways ? pageW : pageH) * zoom
   );
 
   useEffect(() => {
@@ -106,11 +112,20 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
     }
     let cancelled = false;
     let renderTask: ReturnType<PDFPageProxy["render"]> | null = null;
+    let textTimer: number | null = null;
 
     (async () => {
       try {
         const page = await pdfDoc.getPage(pageNumber);
         if (cancelled) return;
+
+        const unscaled = page.getViewport({ scale: 1 });
+        if (
+          Math.abs(unscaled.width - baseWidth) > 1 ||
+          Math.abs(unscaled.height - baseHeight) > 1
+        ) {
+          setExactSize({ width: unscaled.width, height: unscaled.height });
+        }
 
         const viewport = page.getViewport({ scale: zoom, rotation });
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -122,31 +137,42 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
         canvas.style.width = `${Math.floor(viewport.width)}px`;
         canvas.style.height = `${Math.floor(viewport.height)}px`;
 
-        const ctx = canvas.getContext("2d");
+        const ctx = canvas.getContext("2d", { alpha: false });
         if (!ctx) return;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, viewport.width, viewport.height);
 
         renderTask = page.render({ canvasContext: ctx, viewport });
         await renderTask.promise;
         if (cancelled) return;
 
-        const textDiv = textLayerRef.current;
-        if (textDiv) {
-          textDiv.innerHTML = "";
-          textDiv.style.width = `${Math.floor(viewport.width)}px`;
-          textDiv.style.height = `${Math.floor(viewport.height)}px`;
-          const textContent = await page.getTextContent();
+        // Defer TextLayer DOM construction slightly so canvas paints immediately
+        textTimer = window.setTimeout(() => {
           if (cancelled) return;
-          const textLayer = new pdfjsLib.TextLayer({
-            textContentSource: textContent,
-            container: textDiv,
-            viewport,
-          });
-          await textLayer.render();
-          if (!cancelled) {
-            applySearchHighlights(textDiv, searchQuery, activeMatchInPage);
-          }
-        }
+          void (async () => {
+            try {
+              const textDiv = textLayerRef.current;
+              if (!textDiv || cancelled) return;
+              textDiv.innerHTML = "";
+              textDiv.style.width = `${Math.floor(viewport.width)}px`;
+              textDiv.style.height = `${Math.floor(viewport.height)}px`;
+              const textContent = await page.getTextContent();
+              if (cancelled) return;
+              const textLayer = new pdfjsLib.TextLayer({
+                textContentSource: textContent,
+                container: textDiv,
+                viewport,
+              });
+              await textLayer.render();
+              if (!cancelled) {
+                applySearchHighlights(textDiv, searchQuery, activeMatchInPage);
+              }
+            } catch {
+              // ignore cancelled text layer renders
+            }
+          })();
+        }, 50);
       } catch {
         // Ignore cancelled render tasks during fast scroll/zoom
       }
@@ -154,6 +180,9 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
 
     return () => {
       cancelled = true;
+      if (textTimer !== null) {
+        window.clearTimeout(textTimer);
+      }
       if (renderTask) {
         try {
           renderTask.cancel();
@@ -268,6 +297,14 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
   const scrollRafRef = useRef<number | null>(null);
   const scrollCommitTimerRef = useRef<number | null>(null);
   const lastReportedPageRef = useRef<number>(tab.lastPage);
+  const prevZoomRef = useRef<number>(tab.zoom);
+  const [spacePressed, setSpacePressed] = useState(false);
+  const panStateRef = useRef<{
+    startX: number;
+    startY: number;
+    scrollLeft: number;
+    scrollTop: number;
+  } | null>(null);
 
   // Single shared IntersectionObserver for all pages in this viewer
   useEffect(() => {
@@ -295,7 +332,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
           return changed ? next : prev;
         });
       },
-      { root, rootMargin: "150px 0px", threshold: 0.01 }
+      { root, rootMargin: "900px 0px", threshold: 0.01 }
     );
 
     sharedObserverRef.current = observer;
@@ -329,7 +366,56 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
     setPasswordInput("");
     setPasswordWrong(false);
     lastReportedPageRef.current = tab.lastPage;
+    prevZoomRef.current = tab.zoom;
   }, [tab.id, tab.docPath]);
+
+  // Preserve exact page & viewport center when zooming in/out
+  useLayoutEffect(() => {
+    const prevZoom = prevZoomRef.current;
+    if (prevZoom === tab.zoom) return;
+    prevZoomRef.current = tab.zoom;
+
+    const container = scrollContainerRef.current;
+    if (!container || !pdfDoc || prevZoom <= 0) return;
+
+    const ratio = tab.zoom / prevZoom;
+    const halfH = container.clientHeight / 2;
+    const nextScrollTop = Math.max(
+      0,
+      (container.scrollTop + halfH) * ratio - halfH
+    );
+    container.scrollTop = nextScrollTop;
+  }, [tab.zoom, pdfDoc]);
+
+  // Space+Drag hand panning
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space") return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      setSpacePressed(true);
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === "Space") {
+        setSpacePressed(false);
+        panStateRef.current = null;
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, []);
 
   // Cleanup scroll timers on unmount
   useEffect(() => {
@@ -764,12 +850,41 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
     );
   }
 
+  const handlePanMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!spacePressed || e.button !== 0 || !scrollContainerRef.current) return;
+    e.preventDefault();
+    panStateRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      scrollLeft: scrollContainerRef.current.scrollLeft,
+      scrollTop: scrollContainerRef.current.scrollTop,
+    };
+  };
+
+  const handlePanMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!panStateRef.current || !scrollContainerRef.current) return;
+    const dx = e.clientX - panStateRef.current.startX;
+    const dy = e.clientY - panStateRef.current.startY;
+    scrollContainerRef.current.scrollLeft = panStateRef.current.scrollLeft - dx;
+    scrollContainerRef.current.scrollTop = panStateRef.current.scrollTop - dy;
+  };
+
+  const handlePanMouseUp = () => {
+    panStateRef.current = null;
+  };
+
   return (
     <div
       ref={scrollContainerRef}
       data-pdf-scroller="true"
       onScroll={handleScroll}
-      className="relative flex-1 overflow-auto bg-[var(--bg-canvas)] py-6 px-6 flex flex-col gap-5"
+      onMouseDown={handlePanMouseDown}
+      onMouseMove={handlePanMouseMove}
+      onMouseUp={handlePanMouseUp}
+      onMouseLeave={handlePanMouseUp}
+      className={`relative flex-1 overflow-auto bg-[var(--bg-canvas)] py-6 px-6 flex flex-col gap-5 ${
+        spacePressed ? "cursor-grab active:cursor-grabbing select-none" : ""
+      }`}
     >
       {pdfDoc &&
         Array.from({ length: pdfDoc.numPages }, (_, i) => i + 1).map(

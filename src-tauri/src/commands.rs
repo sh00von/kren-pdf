@@ -185,6 +185,106 @@ pub fn reveal_in_explorer(path: String) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(target_os = "windows")]
+pub fn register_windows_pdf_open_with() {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let exe_str = exe.to_string_lossy().to_string();
+    let open_cmd = format!("\"{exe_str}\" \"%1\"");
+    let icon_val = format!("\"{exe_str}\",0");
+
+    let ops: &[&[&str]] = &[
+        &[
+            "add",
+            r"HKCU\Software\Classes\Kren.PDF",
+            "/ve",
+            "/d",
+            "Kren PDF Document",
+            "/f",
+        ],
+        &[
+            "add",
+            r"HKCU\Software\Classes\Kren.PDF\DefaultIcon",
+            "/ve",
+            "/d",
+            &icon_val,
+            "/f",
+        ],
+        &[
+            "add",
+            r"HKCU\Software\Classes\Kren.PDF\shell\open\command",
+            "/ve",
+            "/d",
+            &open_cmd,
+            "/f",
+        ],
+        &[
+            "add",
+            r"HKCU\Software\Classes\.pdf\OpenWithProgids",
+            "/v",
+            "Kren.PDF",
+            "/t",
+            "REG_NONE",
+            "/f",
+        ],
+        &[
+            "add",
+            r"HKCU\Software\Classes\Applications\kren.exe",
+            "/v",
+            "FriendlyAppName",
+            "/d",
+            "Kren",
+            "/f",
+        ],
+        &[
+            "add",
+            r"HKCU\Software\Classes\Applications\kren.exe\SupportedTypes",
+            "/v",
+            ".pdf",
+            "/t",
+            "REG_SZ",
+            "/d",
+            "",
+            "/f",
+        ],
+        &[
+            "add",
+            r"HKCU\Software\Classes\Applications\kren.exe\shell\open\command",
+            "/ve",
+            "/d",
+            &open_cmd,
+            "/f",
+        ],
+    ];
+
+    for args in ops {
+        let _ = std::process::Command::new("reg")
+            .args(*args)
+            .creation_flags(CREATE_NO_WINDOW)
+            .output();
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn register_windows_pdf_open_with() {}
+
+#[tauri::command]
+pub fn set_default_pdf_app() -> Result<(), String> {
+    register_windows_pdf_open_with();
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(["/c", "start", "ms-settings:defaultapps"])
+            .spawn()
+            .map_err(|e| format!("Failed to open Windows Default Apps: {e}"))?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

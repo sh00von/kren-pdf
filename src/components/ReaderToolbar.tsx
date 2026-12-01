@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Columns2,
   Eye,
   PanelRight,
   Printer,
@@ -25,9 +24,7 @@ interface ReaderToolbarProps {
   paperMode: PaperMode;
   isBookmarked: boolean;
   drawerOpen: boolean;
-  splitActive: boolean;
   onToggleDrawer: () => void;
-  onToggleSplit: () => void;
   onPrint: () => void;
   onGoToPage: (page: number) => void;
   onZoomChange: (zoom: number) => void;
@@ -50,9 +47,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
   paperMode,
   isBookmarked,
   drawerOpen,
-  splitActive,
   onToggleDrawer,
-  onToggleSplit,
   onPrint,
   onGoToPage,
   onZoomChange,
@@ -107,7 +102,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
           void getCurrentWindow().toggleMaximize();
         }
       }}
-      className="h-11 shrink-0 flex items-center justify-between gap-2 pl-3 bg-[var(--bg-sidebar)] border-b border-[var(--border-subtle)] select-none"
+      className="h-11 shrink-0 flex items-center justify-between gap-2 pl-3 bg-[var(--bg-sidebar)] border-b border-[var(--border-subtle)] select-none overflow-hidden"
     >
       {/* Left: Title (Draggable) */}
       <div
@@ -123,7 +118,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
       </div>
 
       {/* Center: Page navigation + Zoom Presets + Paper Mode */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 shrink-0">
         <div className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-1.5 py-0.5 tabular-nums">
           <button
             type="button"
@@ -283,10 +278,10 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
         </button>
       </div>
 
-      {/* Right: Bookmark, Search, Drawer, Zen, WindowControls */}
+      {/* Right: Bookmark, Search, Print, Drawer, Zen */}
       <div
         data-tauri-drag-region
-        className="flex items-center justify-end gap-1 flex-1 h-full"
+        className="flex items-center justify-end gap-1 shrink-0 h-full"
       >
         <button
           type="button"
@@ -311,19 +306,6 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
           className="btn-press p-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
         >
           <Search className="w-3.5 h-3.5" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleSplit}
-          title="Split View (Ctrl+\)"
-          className={`btn-press p-1.5 border transition-colors ${
-            splitActive
-              ? "bg-[var(--bg-active-tab)] border-[var(--border-strong)] text-[var(--text-primary)]"
-              : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
-          }`}
-        >
-          <Columns2 className="w-3.5 h-3.5" />
         </button>
 
         <button
@@ -356,9 +338,9 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
         >
           <Eye className="w-3.5 h-3.5" />
         </button>
-
-        <WindowControls />
       </div>
+
+      <WindowControls />
     </header>
   );
 };

@@ -1,6 +1,6 @@
 [package]
 name = "kren"
-version = "1.0.0"
+version = "1.0.1"
 description = "Kren — Fast Rust PDF Reader with Vertical Tabs & Session Persistence"
 authors = ["Kren"]
 edition = "2021"

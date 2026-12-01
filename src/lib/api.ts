@@ -118,3 +118,7 @@ export async function savePref(key: string, value: string): Promise<void> {
 export async function revealInExplorer(path: string): Promise<void> {
   return invoke("reveal_in_explorer", { path });
 }
+
+export async function setDefaultPdfApp(): Promise<void> {
+  return invoke("set_default_pdf_app");
+}

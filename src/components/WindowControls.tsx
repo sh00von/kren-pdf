@@ -25,7 +25,7 @@ export const WindowControls: React.FC = () => {
   };
 
   return (
-    <div className="flex items-center h-full ml-1 select-none">
+    <div className="flex items-center h-full shrink-0 ml-1 select-none">
       <button
         type="button"
         onClick={handleMinimize}

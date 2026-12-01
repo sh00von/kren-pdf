@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Clock, FileText, FolderOpen, RotateCcw } from "lucide-react";
+import { Clock, FileText, FolderOpen, RotateCcw, Settings } from "lucide-react";
 import * as api from "../lib/api";
 import type { DocumentRecord } from "../types/reader";
 
@@ -61,6 +61,17 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
               <span>Reopen Closed (Ctrl+Shift+T)</span>
             </button>
           )}
+        </div>
+
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => void api.setDefaultPdfApp().catch(console.error)}
+            className="btn-press flex items-center gap-1.5 px-3 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] border border-transparent hover:border-[var(--border-subtle)]"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>Set Kren as Default PDF Reader</span>
+          </button>
         </div>
 
         {recent.length > 0 && (

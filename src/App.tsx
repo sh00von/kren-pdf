@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { EyeOff, X } from "lucide-react";
+import { EyeOff } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import * as api from "./lib/api";
 import { useReaderStore } from "./hooks/useReaderStore";
@@ -41,7 +41,6 @@ export function App() {
   } | null>(null);
   const [fitWidthNonce, setFitWidthNonce] = useState(0);
   const [fitPageNonce, setFitPageNonce] = useState(0);
-  const [splitTabId, setSplitTabId] = useState<string | null>(null);
   const [dragOverWindow, setDragOverWindow] = useState(false);
 
   const [contextMenu, setContextMenu] = useState<{
@@ -196,13 +195,6 @@ export function App() {
       } else if (key === "d" && activeTab) {
         e.preventDefault();
         void handleToggleBookmark();
-      } else if (key === "\\" && activeTab) {
-        e.preventDefault();
-        setSplitTabId((prev) =>
-          prev
-            ? null
-            : store.tabs.find((t) => t.id !== activeTab.id)?.id ?? activeTab.id
-        );
       } else if (key === "p" && activeTab) {
         e.preventDefault();
         window.print();
@@ -253,23 +245,6 @@ export function App() {
     },
     [activeTab?.id, store.updateTabReadingState]
   );
-
-  const handleUpdateSplitTabState = useCallback(
-    (
-      patch: Partial<
-        Pick<TabItem, "lastPage" | "scrollY" | "zoom" | "totalPages">
-      >
-    ) => {
-      if (splitTabId) {
-        store.updateTabReadingState(splitTabId, patch);
-      }
-    },
-    [splitTabId, store.updateTabReadingState]
-  );
-
-  const splitTab = splitTabId
-    ? store.tabs.find((t) => t.id === splitTabId) ?? null
-    : null;
 
   const handleDocumentLoaded = useCallback(
     (doc: PDFDocumentProxy, docOutline: OutlineNode[]) => {
@@ -350,16 +325,7 @@ export function App() {
                 paperMode={store.paperMode}
                 isBookmarked={isCurrentPageBookmarked}
                 drawerOpen={drawerOpen}
-                splitActive={Boolean(splitTab)}
                 onToggleDrawer={() => setDrawerOpen((v) => !v)}
-                onToggleSplit={() =>
-                  setSplitTabId((prev) =>
-                    prev
-                      ? null
-                      : store.tabs.find((t) => t.id !== activeTab.id)?.id ??
-                        activeTab.id
-                  )
-                }
                 onPrint={() => window.print()}
                 onGoToPage={handleJumpToPage}
                 onZoomChange={(zoom) =>
@@ -437,52 +403,6 @@ export function App() {
                 onCloseTab={(id) => void store.closeTab(id)}
               />
 
-              {splitTab && !zenMode && (
-                <div className="flex-1 flex flex-col min-w-0 border-l border-[var(--border-strong)]">
-                  <div className="h-8 shrink-0 flex items-center justify-between gap-2 px-2.5 bg-[var(--bg-sidebar)] border-b border-[var(--border-subtle)] text-xs select-none">
-                    <select
-                      value={splitTab.id}
-                      onChange={(e) => setSplitTabId(e.target.value)}
-                      className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2 py-0.5 text-xs text-[var(--text-primary)] max-w-[240px] truncate focus:outline-none"
-                    >
-                      {store.tabs.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.title}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="flex items-center gap-2 tabular-nums text-[11px] text-[var(--text-muted)]">
-                      <span>
-                        p. {splitTab.lastPage}
-                        {splitTab.totalPages > 0
-                          ? ` / ${splitTab.totalPages}`
-                          : ""}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setSplitTabId(null)}
-                        title="Close Split View"
-                        className="p-1 hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                  <PdfViewer
-                    tab={splitTab}
-                    paperMode={store.paperMode}
-                    jumpRequest={null}
-                    fitWidthNonce={0}
-                    fitPageNonce={0}
-                    searchQuery=""
-                    activeMatch={null}
-                    onDocumentLoaded={() => {}}
-                    onSearchMatches={() => {}}
-                    onUpdateState={handleUpdateSplitTabState}
-                  />
-                </div>
-              )}
-
               {!zenMode && (
                 <ReaderDrawer
                   open={drawerOpen}
@@ -532,7 +452,6 @@ export function App() {
         }
         onCloseMenu={() => setContextMenu(null)}
         onTogglePin={store.togglePinTab}
-        onOpenInSplit={(id) => setSplitTabId(id)}
         onRevealInExplorer={(path) =>
           void api.revealInExplorer(path).catch(console.error)
         }

@@ -34,7 +34,7 @@ interface PdfPageCanvasProps {
   registerPageEl: (page: number, el: HTMLDivElement | null) => void;
 }
 
-const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
+const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
   pdfDoc,
   pageNumber,
   isVisible,
@@ -195,7 +195,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
       <div ref={textLayerRef} className="textLayer" />
     </div>
   );
-};
+});
 
 interface PdfViewerProps {
   tab: TabItem;
@@ -260,6 +260,8 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
   const lastFitPageNonceRef = useRef<number>(0);
   const textCacheRef = useRef<Map<number, string[]>>(new Map());
   const scrollRafRef = useRef<number | null>(null);
+  const scrollCommitTimerRef = useRef<number | null>(null);
+  const lastReportedPageRef = useRef<number>(tab.lastPage);
 
   // Single shared IntersectionObserver for all pages in this viewer
   useEffect(() => {
@@ -287,7 +289,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
           return changed ? next : prev;
         });
       },
-      { root, rootMargin: "350px 0px", threshold: 0.01 }
+      { root, rootMargin: "150px 0px", threshold: 0.01 }
     );
 
     sharedObserverRef.current = observer;
@@ -581,10 +583,13 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
       if (!container || !pdfDoc) return;
 
       const containerTop = container.getBoundingClientRect().top;
-      let bestPage = tab.lastPage;
+      let bestPage = lastReportedPageRef.current;
       let bestDist = Infinity;
 
-      pageElsRef.current.forEach((el, pageNum) => {
+      // Only measure pages currently in or near the viewport instead of all pages
+      visiblePages.forEach((pageNum) => {
+        const el = pageElsRef.current.get(pageNum);
+        if (!el) return;
         const rect = el.getBoundingClientRect();
         const dist = Math.abs(rect.top - containerTop - 24);
         if (rect.bottom >= containerTop + 20 && dist < bestDist) {
@@ -593,10 +598,24 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
         }
       });
 
-      onUpdateState({
-        lastPage: bestPage,
-        scrollY: container.scrollTop,
-      });
+      const currentScrollY = container.scrollTop;
+      if (bestPage !== lastReportedPageRef.current) {
+        lastReportedPageRef.current = bestPage;
+        onUpdateState({
+          lastPage: bestPage,
+          scrollY: currentScrollY,
+        });
+      } else {
+        if (scrollCommitTimerRef.current !== null) {
+          window.clearTimeout(scrollCommitTimerRef.current);
+        }
+        scrollCommitTimerRef.current = window.setTimeout(() => {
+          onUpdateState({
+            lastPage: lastReportedPageRef.current,
+            scrollY: currentScrollY,
+          });
+        }, 220);
+      }
     });
   };
 

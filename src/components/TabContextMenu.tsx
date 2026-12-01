@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from "react";
 import {
-  Columns2,
   Copy,
   FolderOpen,
   Pin,
@@ -17,7 +16,6 @@ interface TabContextMenuProps {
   hasTabsBelow: boolean;
   onCloseMenu: () => void;
   onTogglePin: (id: string) => void;
-  onOpenInSplit: (id: string) => void;
   onRevealInExplorer: (path: string) => void;
   onCloseTab: (id: string) => void;
   onCloseOthers: (id: string) => void;
@@ -31,7 +29,6 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
   hasTabsBelow,
   onCloseMenu,
   onTogglePin,
-  onOpenInSplit,
   onRevealInExplorer,
   onCloseTab,
   onCloseOthers,
@@ -84,18 +81,6 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           <Pin className="w-3.5 h-3.5 text-[var(--text-muted)]" />
         )}
         <span>{tab.isPinned ? "Unpin Tab" : "Pin Tab"}</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => {
-          onOpenInSplit(tab.id);
-          onCloseMenu();
-        }}
-        className="w-full flex items-center gap-2.5 px-3 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
-      >
-        <Columns2 className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-        <span>Open in Split View</span>
       </button>
 
       <button

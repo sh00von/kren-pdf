@@ -50,7 +50,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZDNDFERDgwM0IzRjExRDkKUldUWkVUODdnTjFCL0kyZ29FeXJTa2tMYjkwZUtmLzJMYlR4L2hxL1BpQUFZamFUS285UC8xemIK",
       "endpoints": [
-        "https://github.com/OWNER/REPO/releases/latest/download/latest.json"
+        "https://github.com/sh00von/kren-pdf/releases/latest/download/latest.json"
       ]
     }
   }

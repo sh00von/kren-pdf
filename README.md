@@ -105,6 +105,7 @@ git push origin master --tags
 Pushing a `v*` tag triggers [release.yml](.github/workflows/release.yml) to build, sign, and publish the Windows installer and `latest.json` to GitHub Releases.
 
 ### Changelog
+- **v1.0.2**: Eliminated startup flicker, fixed top toolbar scroll-off bug, added `900px` pre-render smooth scrolling, zoom-anchored viewport preservation, `@media print`, mixed-orientation per-page sizing, `Space+Drag` panning, and `Ctrl+Home`/`Ctrl+End` navigation.
 - **v1.0.1**: Fixed scroll-induced UI freeze, pinned window controls, added Windows "Open with" & Default App integration, chunked PDF range streaming, password/missing-file recovery, and auto-updater support.
 - **v1.0.0**: Initial release of Kren with vertical tabs, SQLite session persistence, history, closed-tab stack, search, outline/thumbnails, bookmarks, paper filters, and Zen Focus Mode.
 

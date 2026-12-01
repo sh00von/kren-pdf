@@ -122,3 +122,15 @@ export async function revealInExplorer(path: string): Promise<void> {
 export async function setDefaultPdfApp(): Promise<void> {
   return invoke("set_default_pdf_app");
 }
+
+export async function windowMinimize(): Promise<void> {
+  return invoke("window_minimize");
+}
+
+export async function windowToggleMaximize(): Promise<boolean> {
+  return invoke<boolean>("window_toggle_maximize");
+}
+
+export async function windowClose(): Promise<void> {
+  return invoke("window_close");
+}

@@ -35,9 +35,6 @@ pub fn run() {
     std::thread::spawn(|| {
         commands::register_windows_pdf_open_with();
     });
-    std::thread::spawn(|| {
-        commands::register_windows_pdf_open_with();
-    });
     let db_path = resolve_db_path();
     let db = Database::open(&db_path).expect("Failed to initialize SQLite database");
     let cli_files = filter_pdf_args(std::env::args());
@@ -75,6 +72,9 @@ pub fn run() {
             commands::save_pref,
             commands::reveal_in_explorer,
             commands::set_default_pdf_app,
+            commands::window_minimize,
+            commands::window_toggle_maximize,
+            commands::window_close,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

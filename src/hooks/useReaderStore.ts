@@ -498,20 +498,22 @@ export function useReaderStore() {
       window.clearTimeout(timers[id]);
       delete timers[id];
     });
-    for (const tab of tabsRef.current) {
-      await api
-        .upsertDocumentState({
-          path: tab.docPath,
-          title: tab.title,
-          totalPages: tab.totalPages,
-          lastPage: tab.lastPage,
-          scrollY: tab.scrollY,
-          zoom: tab.zoom,
-          rotation: tab.rotation,
-        })
-        .catch(() => {});
-    }
-    await api.saveTabsLayout(tabsRef.current).catch(() => {});
+    await Promise.all([
+      ...tabsRef.current.map((tab) =>
+        api
+          .upsertDocumentState({
+            path: tab.docPath,
+            title: tab.title,
+            totalPages: tab.totalPages,
+            lastPage: tab.lastPage,
+            scrollY: tab.scrollY,
+            zoom: tab.zoom,
+            rotation: tab.rotation,
+          })
+          .catch(() => {})
+      ),
+      api.saveTabsLayout(tabsRef.current).catch(() => {}),
+    ]);
   }, []);
 
   const toggleTheme = useCallback(() => {

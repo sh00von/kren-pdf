@@ -35,6 +35,7 @@ interface ReaderToolbarProps {
   onToggleBookmark: () => void;
   onToggleSearch: () => void;
   onEnterZen: () => void;
+  onBeforeClose?: () => Promise<void>;
 }
 
 const ZOOM_PRESETS = [0.75, 1.0, 1.25, 1.5, 2.0];
@@ -58,6 +59,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
   onToggleBookmark,
   onToggleSearch,
   onEnterZen,
+  onBeforeClose,
 }) => {
   const [pageInput, setPageInput] = useState(String(currentPage));
   const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
@@ -340,7 +342,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
         </button>
       </div>
 
-      <WindowControls />
+      <WindowControls onBeforeClose={onBeforeClose} />
     </header>
   );
 };

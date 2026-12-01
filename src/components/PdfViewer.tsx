@@ -78,7 +78,13 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = React.memo(({
           span.classList.add("search-highlight");
           if (activeIdx !== null && counter === activeIdx) {
             span.classList.add("search-highlight-active");
-            span.scrollIntoView({ block: "center", behavior: "smooth" });
+            const scroller = container.closest("[data-pdf-scroller]") as HTMLElement | null;
+            if (scroller) {
+              const sRect = scroller.getBoundingClientRect();
+              const spRect = span.getBoundingClientRect();
+              scroller.scrollTop +=
+                spRect.top - sRect.top - sRect.height / 2 + spRect.height / 2;
+            }
           }
           counter += 1;
         }
@@ -317,12 +323,25 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
     []
   );
 
-  // Reset password state when switching documents
+  // Reset password & page tracking when switching documents
   useEffect(() => {
     setSubmittedPassword(undefined);
     setPasswordInput("");
     setPasswordWrong(false);
-  }, [tab.docPath]);
+    lastReportedPageRef.current = tab.lastPage;
+  }, [tab.id, tab.docPath]);
+
+  // Cleanup scroll timers on unmount
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
+      }
+      if (scrollCommitTimerRef.current !== null) {
+        window.clearTimeout(scrollCommitTimerRef.current);
+      }
+    };
+  }, []);
 
   // Load PDF document (chunked range streaming for > 2MB PDFs)
   useEffect(() => {
@@ -444,7 +463,9 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
         container.scrollTop = tab.scrollY;
       } else if (tab.lastPage > 1) {
         const pageEl = pageElsRef.current.get(tab.lastPage);
-        pageEl?.scrollIntoView({ block: "start" });
+        if (pageEl) {
+          container.scrollTop = Math.max(0, pageEl.offsetTop - 24);
+        }
       }
     });
   }, [pdfDoc, loading, tab.id, tab.scrollY, tab.lastPage]);
@@ -455,9 +476,11 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
     if (jumpRequest.nonce === lastJumpNonceRef.current) return;
     lastJumpNonceRef.current = jumpRequest.nonce;
 
+    const container = scrollContainerRef.current;
     const el = pageElsRef.current.get(jumpRequest.page);
-    if (el) {
-      el.scrollIntoView({ block: "start", behavior: "auto" });
+    if (container && el) {
+      container.scrollTop = Math.max(0, el.offsetTop - 24);
+      lastReportedPageRef.current = jumpRequest.page;
       onUpdateState({ lastPage: jumpRequest.page });
     }
   }, [jumpRequest, pdfDoc, onUpdateState]);
@@ -569,9 +592,10 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
   // Jump to page of active search match
   useEffect(() => {
     if (!activeMatch) return;
+    const container = scrollContainerRef.current;
     const el = pageElsRef.current.get(activeMatch.page);
-    if (el) {
-      el.scrollIntoView({ block: "center" });
+    if (container && el) {
+      container.scrollTop = Math.max(0, el.offsetTop - 24);
     }
   }, [activeMatch]);
 
@@ -743,8 +767,9 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
   return (
     <div
       ref={scrollContainerRef}
+      data-pdf-scroller="true"
       onScroll={handleScroll}
-      className="flex-1 overflow-auto bg-[var(--bg-canvas)] py-6 px-6 flex flex-col gap-5"
+      className="relative flex-1 overflow-auto bg-[var(--bg-canvas)] py-6 px-6 flex flex-col gap-5"
     >
       {pdfDoc &&
         Array.from({ length: pdfDoc.numPages }, (_, i) => i + 1).map(

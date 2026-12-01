@@ -51,6 +51,22 @@ export function App() {
     position: { x: number; y: number };
   } | null>(null);
 
+  // Show window only after session & theme are hydrated and painted (prevents startup flicker)
+  useEffect(() => {
+    if (!store.hydrated) return;
+    requestAnimationFrame(() => {
+      void getCurrentWindow().show().catch(() => {});
+    });
+  }, [store.hydrated]);
+
+  // Safety fallback: ensure window always shows even if hydration is slow
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void getCurrentWindow().show().catch(() => {});
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   // Load bookmarks whenever active PDF changes
   useEffect(() => {
     if (!activeTab) {
@@ -289,7 +305,7 @@ export function App() {
 
   return (
     <div
-      className={`h-full w-full flex overflow-hidden bg-[var(--bg-app)] text-[var(--text-primary)] ${
+      className={`h-full w-full flex overflow-clip bg-[var(--bg-app)] text-[var(--text-primary)] ${
         store.theme === "light" ? "theme-light" : ""
       }`}
     >
@@ -318,7 +334,7 @@ export function App() {
         />
       )}
 
-      <main className="relative flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+      <main className="relative flex-1 flex flex-col min-w-0 h-full overflow-clip">
         {activeTab ? (
           <>
             {!zenMode && (
@@ -347,6 +363,7 @@ export function App() {
                 onToggleBookmark={() => void handleToggleBookmark()}
                 onToggleSearch={() => setSearchOpen((v) => !v)}
                 onEnterZen={() => setZenMode(true)}
+                onBeforeClose={store.flushAllPendingSaves}
               />
             )}
 
@@ -367,7 +384,7 @@ export function App() {
               </div>
             )}
 
-            <div className="relative flex-1 flex min-h-0 overflow-hidden">
+            <div className="relative flex-1 flex min-h-0 overflow-clip">
               <SearchBar
                 open={searchOpen}
                 query={searchQuery}
@@ -428,7 +445,7 @@ export function App() {
               data-tauri-drag-region
               className="h-11 shrink-0 flex items-center justify-end bg-[var(--bg-sidebar)] border-b border-[var(--border-subtle)]"
             >
-              <WindowControls />
+              <WindowControls onBeforeClose={store.flushAllPendingSaves} />
             </div>
             <EmptyState
               closedCount={store.closedCount}

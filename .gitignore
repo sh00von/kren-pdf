@@ -1,0 +1,16 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+src-tauri/target/
+
+# Local SQLite & temp files
+*.db
+*.db-wal
+*.db-shm
+*.folio.tmp
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

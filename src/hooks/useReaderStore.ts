@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import * as api from "../lib/api";
 import type { PaperMode, TabItem } from "../types/reader";
@@ -6,6 +7,10 @@ import type { PaperMode, TabItem } from "../types/reader";
 function basename(path: string): string {
   const parts = path.split(/[/\\]/);
   return parts[parts.length - 1] || path;
+}
+
+function normalizePath(path: string): string {
+  return path.replace(/\//g, "\\").toLowerCase();
 }
 
 function makeTabId(): string {
@@ -55,7 +60,10 @@ export function useReaderStore() {
       let activatedId: string | null = null;
 
       for (const rawPath of paths) {
-        const existing = currentTabs.find((t) => t.docPath === rawPath);
+        const norm = normalizePath(rawPath);
+        const existing = currentTabs.find(
+          (t) => normalizePath(t.docPath) === norm
+        );
         if (existing) {
           activatedId = existing.id;
           continue;
@@ -170,6 +178,8 @@ export function useReaderStore() {
       multiple: true,
       filters: [{ name: "PDF Documents", extensions: ["pdf"] }],
     });
+    // Return keyboard focus to WebView2 after native file dialog closes on Windows
+    void getCurrentWindow().setFocus().catch(() => {});
     if (!selected) return;
     const paths = Array.isArray(selected) ? selected : [selected];
     await openFiles(paths);
@@ -177,6 +187,24 @@ export function useReaderStore() {
 
   const activateTab = useCallback(
     (tabId: string) => {
+      // Flush any debounced reading state before switching away
+      const activePrev = tabsRef.current.find((t) => t.isActive);
+      if (activePrev && activePrev.id !== tabId && saveTimersRef.current[activePrev.id]) {
+        window.clearTimeout(saveTimersRef.current[activePrev.id]);
+        delete saveTimersRef.current[activePrev.id];
+        void api
+          .upsertDocumentState({
+            path: activePrev.docPath,
+            title: activePrev.title,
+            totalPages: activePrev.totalPages,
+            lastPage: activePrev.lastPage,
+            scrollY: activePrev.scrollY,
+            zoom: activePrev.zoom,
+            rotation: activePrev.rotation,
+          })
+          .catch(() => {});
+      }
+
       setTabs((prev) => {
         const next = prev.map((t) => ({
           ...t,
@@ -188,6 +216,25 @@ export function useReaderStore() {
     },
     [persistTabsLayout]
   );
+
+  const schedulePersistTab = useCallback((target: TabItem) => {
+    if (saveTimersRef.current[target.id]) {
+      window.clearTimeout(saveTimersRef.current[target.id]);
+    }
+    saveTimersRef.current[target.id] = window.setTimeout(() => {
+      void api
+        .upsertDocumentState({
+          path: target.docPath,
+          title: target.title,
+          totalPages: target.totalPages,
+          lastPage: target.lastPage,
+          scrollY: target.scrollY,
+          zoom: target.zoom,
+          rotation: target.rotation,
+        })
+        .catch(console.error);
+    }, 250);
+  }, []);
 
   const updateTabReadingState = useCallback(
     (
@@ -202,28 +249,32 @@ export function useReaderStore() {
       setTabs((prev) => {
         const next = prev.map((t) => (t.id === tabId ? { ...t, ...patch } : t));
         const target = next.find((t) => t.id === tabId);
-        if (target) {
-          if (saveTimersRef.current[tabId]) {
-            window.clearTimeout(saveTimersRef.current[tabId]);
-          }
-          saveTimersRef.current[tabId] = window.setTimeout(() => {
-            void api
-              .upsertDocumentState({
-                path: target.docPath,
-                title: target.title,
-                totalPages: target.totalPages,
-                lastPage: target.lastPage,
-                scrollY: target.scrollY,
-                zoom: target.zoom,
-                rotation: target.rotation,
-              })
-              .catch(console.error);
-          }, 250);
-        }
+        if (target) schedulePersistTab(target);
         return next;
       });
     },
-    []
+    [schedulePersistTab]
+  );
+
+  const adjustTabZoom = useCallback(
+    (tabId: string, delta: number) => {
+      setTabs((prev) => {
+        const targetPrev = prev.find((t) => t.id === tabId);
+        if (!targetPrev) return prev;
+        const nextZoom = Math.min(
+          3.5,
+          Math.max(0.4, Number((targetPrev.zoom + delta).toFixed(2)))
+        );
+        if (nextZoom === targetPrev.zoom) return prev;
+        const next = prev.map((t) =>
+          t.id === tabId ? { ...t, zoom: nextZoom } : t
+        );
+        const target = next.find((t) => t.id === tabId);
+        if (target) schedulePersistTab(target);
+        return next;
+      });
+    },
+    [schedulePersistTab]
   );
 
   const flushTabState = useCallback((tab: TabItem) => {
@@ -285,7 +336,9 @@ export function useReaderStore() {
 
     setClosedCount((c) => Math.max(0, c - 1));
 
-    const existing = tabsRef.current.find((t) => t.docPath === popped.docPath);
+    const existing = tabsRef.current.find(
+      (t) => normalizePath(t.docPath) === normalizePath(popped.docPath)
+    );
     if (existing) {
       activateTab(existing.id);
       return;
@@ -542,6 +595,7 @@ export function useReaderStore() {
     openFilePicker,
     activateTab,
     updateTabReadingState,
+    adjustTabZoom,
     closeTab,
     closeOtherTabs,
     closeTabsBelow,

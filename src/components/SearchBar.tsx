@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 
 interface SearchBarProps {
   open: boolean;
+  focusNonce: number;
   query: string;
   matchCount: number;
   activeMatchIdx: number;
@@ -15,6 +16,7 @@ interface SearchBarProps {
 
 export const SearchBar: React.FC<SearchBarProps> = ({
   open,
+  focusNonce,
   query,
   matchCount,
   activeMatchIdx,
@@ -31,12 +33,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       inputRef.current?.focus();
       inputRef.current?.select();
     }
-  }, [open]);
+  }, [open, focusNonce]);
 
   if (!open) return null;
 
   return (
-    <div className="absolute top-3 right-5 z-30 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--bg-sidebar)] border border-[var(--border-subtle)] shadow-xl">
+    <div className="absolute top-3 right-5 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-xl macos-glass border border-[var(--border-strong)] macos-shadow animate-popover-in">
       <Search className="w-3.5 h-3.5 text-[var(--text-muted)]" />
       <input
         ref={inputRef}
@@ -56,7 +58,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         className="w-48 text-xs bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
       />
 
-      <span className="text-[11px] text-[var(--text-muted)] min-w-[54px] text-right">
+      <span className="text-[11px] text-[var(--text-muted)] min-w-[54px] text-right tabular-nums">
         {searching
           ? "..."
           : query.trim()
@@ -71,7 +73,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         onClick={onPrev}
         disabled={matchCount === 0}
         title="Previous match (Shift+Enter)"
-        className="p-1 rounded hover:bg-[var(--bg-surface-hover)] disabled:opacity-35"
+        className="btn-press p-1 rounded-md hover:bg-[var(--bg-surface-hover)] disabled:opacity-35"
       >
         <ChevronUp className="w-3.5 h-3.5" />
       </button>
@@ -80,7 +82,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         onClick={onNext}
         disabled={matchCount === 0}
         title="Next match (Enter)"
-        className="p-1 rounded hover:bg-[var(--bg-surface-hover)] disabled:opacity-35"
+        className="btn-press p-1 rounded-md hover:bg-[var(--bg-surface-hover)] disabled:opacity-35"
       >
         <ChevronDown className="w-3.5 h-3.5" />
       </button>
@@ -88,7 +90,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         type="button"
         onClick={onClose}
         title="Close (Esc)"
-        className="p-1 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        className="btn-press p-1 rounded-md hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
       >
         <X className="w-3.5 h-3.5" />
       </button>

@@ -2,45 +2,47 @@
 
 @layer base {
   :root {
-    --bg-app: #18181b;
-    --bg-sidebar: #141416;
-    --bg-surface: #222226;
-    --bg-surface-hover: #2c2c31;
-    --bg-active-tab: #27272c;
-    --bg-canvas: #0f0f11;
-    --border-subtle: rgba(255, 255, 255, 0.08);
+    --bg-app: #1c1c1e;
+    --bg-sidebar: #252528;
+    --bg-surface: rgba(255, 255, 255, 0.065);
+    --bg-surface-hover: rgba(255, 255, 255, 0.11);
+    --bg-active-tab: rgba(255, 255, 255, 0.12);
+    --bg-canvas: #141416;
+    --bg-popover: rgba(42, 42, 46, 0.92);
+    --border-subtle: rgba(255, 255, 255, 0.085);
     --border-strong: rgba(255, 255, 255, 0.16);
-    --text-primary: #ececec;
-    --text-secondary: #a1a1aa;
-    --text-muted: #71717a;
-    --btn-primary-bg: #e4e4e7;
-    --btn-primary-hover: #ffffff;
-    --btn-primary-text: #18181b;
-    --accent-line: #d97706;
-    --accent-text: #f59e0b;
-    --accent-soft: rgba(217, 119, 6, 0.14);
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --text-primary: #f5f5f7;
+    --text-secondary: #a1a1a6;
+    --text-muted: #7c7c82;
+    --btn-primary-bg: #0a84ff;
+    --btn-primary-hover: #2997ff;
+    --btn-primary-text: #ffffff;
+    --accent-line: #0a84ff;
+    --accent-text: #409cff;
+    --accent-soft: rgba(10, 132, 255, 0.16);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   .theme-light {
-    --bg-app: #f5f5f4;
-    --bg-sidebar: #ecebe8;
-    --bg-surface: #ffffff;
-    --bg-surface-hover: #e4e3df;
+    --bg-app: #ffffff;
+    --bg-sidebar: #f2f2f5;
+    --bg-surface: rgba(0, 0, 0, 0.045);
+    --bg-surface-hover: rgba(0, 0, 0, 0.08);
     --bg-active-tab: #ffffff;
-    --bg-canvas: #dcdbd7;
+    --bg-canvas: #e6e6eb;
+    --bg-popover: rgba(252, 252, 254, 0.94);
     --border-subtle: rgba(0, 0, 0, 0.08);
-    --border-strong: rgba(0, 0, 0, 0.16);
-    --text-primary: #18181b;
-    --text-secondary: #52525b;
-    --text-muted: #71717a;
-    --btn-primary-bg: #18181b;
-    --btn-primary-hover: #27272a;
+    --border-strong: rgba(0, 0, 0, 0.14);
+    --text-primary: #1d1d1f;
+    --text-secondary: #515154;
+    --text-muted: #86868b;
+    --btn-primary-bg: #007aff;
+    --btn-primary-hover: #0066d6;
     --btn-primary-text: #ffffff;
-    --accent-line: #b45309;
-    --accent-text: #b45309;
-    --accent-soft: rgba(180, 83, 9, 0.1);
+    --accent-line: #007aff;
+    --accent-text: #007aff;
+    --accent-soft: rgba(0, 122, 255, 0.12);
   }
 
   html,
@@ -52,14 +54,39 @@
     overflow: clip;
     background-color: var(--bg-app);
     color: var(--text-primary);
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter Variable", "Inter", system-ui, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  kbd,
+  code,
+  .font-mono {
+    font-family: ui-monospace, "SF Mono", "JetBrains Mono Variable", "JetBrains Mono", monospace;
   }
 }
 
-*,
-*::before,
-*::after {
-  border-radius: 0 !important;
+.macos-glass {
+  background-color: var(--bg-popover);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+.macos-shadow {
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.34),
+    0 4px 12px rgba(0, 0, 0, 0.18),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+}
+
+.theme-light .macos-shadow {
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.08),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.7);
 }
 
 .tabular-nums {
@@ -67,17 +94,17 @@
 }
 
 .btn-press {
-  transition: transform 120ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  transition: transform 120ms var(--ease-out), background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
 }
 
 .btn-press:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.97);
+    transform: translateY(10px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -86,13 +113,13 @@
 }
 
 .animate-toast-in {
-  animation: toast-in 180ms var(--ease-out) forwards;
+  animation: toast-in 210ms var(--ease-out) forwards;
 }
 
 @keyframes popover-in {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.97);
+    transform: translateY(-6px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -101,7 +128,92 @@
 }
 
 .animate-popover-in {
-  animation: popover-in 150ms var(--ease-out) forwards;
+  animation: popover-in 165ms var(--ease-out) forwards;
+}
+
+@keyframes macos-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-sheet-in {
+  animation: macos-sheet-in 210ms var(--ease-out) forwards;
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-backdrop-in {
+  animation: backdrop-in 160ms ease-out forwards;
+}
+
+@keyframes drawer-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-drawer-in {
+  animation: drawer-slide-in 210ms var(--ease-drawer) forwards;
+}
+
+@keyframes hud-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-hud-in {
+  animation: hud-in 200ms var(--ease-out) forwards;
+}
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-in {
+  animation: page-fade-in 200ms var(--ease-out) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-toast-in,
+  .animate-popover-in,
+  .animate-sheet-in,
+  .animate-backdrop-in,
+  .animate-drawer-in,
+  .animate-hud-in,
+  .animate-page-in {
+    animation: none !important;
+  }
 }
 
 /* PDF Paper Reading Filters */
@@ -113,10 +225,10 @@
   filter: invert(0.9) hue-rotate(180deg) contrast(0.92);
 }
 
-/* Custom sleek scrollbars */
+/* Custom macOS-style pill scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -124,12 +236,17 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.24);
-  border-radius: 0;
+  background: rgba(142, 142, 147, 0.3);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.44);
+  background: rgba(142, 142, 147, 0.52);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 /* PDF.js TextLayer styling */
@@ -138,13 +255,16 @@
   text-align: initial;
   inset: 0;
   overflow: hidden;
-  opacity: 0.28;
+  opacity: 1;
   line-height: 1;
   -webkit-text-size-adjust: none;
   text-size-adjust: none;
   forced-color-adjust: none;
   transform-origin: 0 0;
   z-index: 2;
+  user-select: text;
+  -webkit-user-select: text;
+  pointer-events: auto;
 }
 
 .textLayer span,
@@ -157,18 +277,32 @@
 }
 
 .textLayer ::selection {
-  background: rgba(217, 119, 6, 0.35);
+  background: rgba(10, 132, 255, 0.3);
+  color: transparent;
+}
+
+.textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: -1;
+  cursor: default;
+  user-select: none;
+}
+
+.textLayer.selecting .endOfContent {
+  top: 0;
 }
 
 .textLayer .search-highlight {
-  background-color: rgba(250, 204, 21, 0.55);
-  border-radius: 2px;
+  background-color: rgba(250, 204, 21, 0.42);
+  border-radius: 3px;
 }
 
 .textLayer .search-highlight-active {
-  background-color: rgba(249, 115, 22, 0.75);
+  background-color: rgba(249, 115, 22, 0.58);
   outline: 2px solid #f97316;
-  border-radius: 2px;
+  border-radius: 3px;
 }
 
 @media print {

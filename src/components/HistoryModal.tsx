@@ -32,6 +32,15 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
     let active = true;
     setLoading(true);
     const timer = window.setTimeout(async () => {
@@ -60,28 +69,28 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-backdrop-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[80vh] flex flex-col rounded-xl bg-[var(--bg-sidebar)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl max-h-[80vh] flex flex-col rounded-2xl macos-glass border border-[var(--border-strong)] macos-shadow overflow-hidden animate-sheet-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-[var(--accent-text)]" />
-            <h2 className="text-sm font-semibold">Reading History</h2>
+            <h2 className="text-[13px] font-semibold tracking-tight">Reading History</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+            className="btn-press p-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-3 border-b border-[var(--border-subtle)]">
+        <div className="p-3.5 border-b border-[var(--border-subtle)]">
           <div className="relative flex items-center">
             <Search className="w-4 h-4 absolute left-3 text-[var(--text-muted)]" />
             <input
@@ -90,7 +99,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by file name or path..."
-              className="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)]"
+              className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-line)]/45 focus:border-[var(--accent-line)] transition-shadow"
             />
           </div>
         </div>

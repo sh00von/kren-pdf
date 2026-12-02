@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { EyeOff } from "lucide-react";
+import { EyeOff, HelpCircle } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import * as api from "./lib/api";
 import { useReaderStore } from "./hooks/useReaderStore";
@@ -13,12 +13,12 @@ import { PdfViewer, type SearchMatch } from "./components/PdfViewer";
 import { ReaderDrawer } from "./components/ReaderDrawer";
 import { SearchBar } from "./components/SearchBar";
 import { HistoryModal } from "./components/HistoryModal";
+import { HelpModal } from "./components/HelpModal";
 import { EmptyState } from "./components/EmptyState";
 import { TabContextMenu } from "./components/TabContextMenu";
 import { UndoToast } from "./components/UndoToast";
 import { UpdateToast } from "./components/UpdateToast";
 import { ErrorToast } from "./components/ErrorToast";
-import { WindowControls } from "./components/WindowControls";
 import type { BookmarkRecord, OutlineNode, TabItem } from "./types/reader";
 
 export function App() {
@@ -27,8 +27,10 @@ export function App() {
   const { activeTab } = store;
 
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchFocusNonce, setSearchFocusNonce] = useState(0);
   const [zenMode, setZenMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchMatches, setSearchMatches] = useState<SearchMatch[]>([]);
@@ -55,14 +57,16 @@ export function App() {
   useEffect(() => {
     if (!store.hydrated) return;
     requestAnimationFrame(() => {
-      void getCurrentWindow().show().catch(() => {});
+      const win = getCurrentWindow();
+      void win.show().then(() => win.setFocus()).catch(() => {});
     });
   }, [store.hydrated]);
 
   // Safety fallback: ensure window always shows even if hydration is slow
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void getCurrentWindow().show().catch(() => {});
+      const win = getCurrentWindow();
+      void win.show().then(() => win.setFocus()).catch(() => {});
     }, 1200);
     return () => window.clearTimeout(timer);
   }, []);
@@ -177,12 +181,24 @@ export function App() {
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "F1") {
+        e.preventDefault();
+        setHistoryOpen(false);
+        setHelpOpen((v) => !v);
+        return;
+      }
       if (e.key === "F11" && activeTab) {
         e.preventDefault();
         setZenMode((v) => !v);
         return;
       }
-      if (e.key === "Escape" && zenMode && !searchOpen && !historyOpen) {
+      if (
+        e.key === "Escape" &&
+        zenMode &&
+        !searchOpen &&
+        !historyOpen &&
+        !helpOpen
+      ) {
         e.preventDefault();
         setZenMode(false);
         return;
@@ -204,13 +220,15 @@ export function App() {
         void store.reopenClosedTab();
       } else if (key === "h") {
         e.preventDefault();
+        setHelpOpen(false);
         setHistoryOpen((v) => !v);
       } else if (key === "b") {
         e.preventDefault();
         store.toggleSidebarCollapsed();
       } else if (key === "f" && activeTab) {
         e.preventDefault();
-        setSearchOpen((v) => !v);
+        setSearchOpen(true);
+        setSearchFocusNonce((n) => n + 1);
       } else if (key === "d" && activeTab) {
         e.preventDefault();
         void handleToggleBookmark();
@@ -219,19 +237,42 @@ export function App() {
         window.print();
       } else if (key === "tab") {
         e.preventDefault();
+        e.stopPropagation();
         store.cycleTab(e.shiftKey ? -1 : 1);
-      } else if ((key === "=" || key === "+") && activeTab) {
+      } else if (
+        (key === "=" ||
+          key === "+" ||
+          e.code === "Equal" ||
+          e.code === "NumpadAdd" ||
+          e.keyCode === 187 ||
+          e.keyCode === 107) &&
+        activeTab
+      ) {
         e.preventDefault();
-        store.updateTabReadingState(activeTab.id, {
-          zoom: Math.min(3.5, Number((activeTab.zoom + 0.15).toFixed(2))),
-        });
-      } else if (key === "-" && activeTab) {
+        e.stopPropagation();
+        store.adjustTabZoom(activeTab.id, 0.15);
+      } else if (
+        (key === "-" ||
+          key === "_" ||
+          e.code === "Minus" ||
+          e.code === "NumpadSubtract" ||
+          e.keyCode === 189 ||
+          e.keyCode === 109) &&
+        activeTab
+      ) {
         e.preventDefault();
-        store.updateTabReadingState(activeTab.id, {
-          zoom: Math.max(0.4, Number((activeTab.zoom - 0.15).toFixed(2))),
-        });
-      } else if (key === "0" && activeTab) {
+        e.stopPropagation();
+        store.adjustTabZoom(activeTab.id, -0.15);
+      } else if (
+        (key === "0" ||
+          e.code === "Digit0" ||
+          e.code === "Numpad0" ||
+          e.keyCode === 48 ||
+          e.keyCode === 96) &&
+        activeTab
+      ) {
         e.preventDefault();
+        e.stopPropagation();
         store.updateTabReadingState(activeTab.id, { zoom: 1.0 });
       } else if (e.key === "Home" && activeTab) {
         e.preventDefault();
@@ -242,19 +283,23 @@ export function App() {
       }
     };
 
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, { capture: true });
+    return () =>
+      document.removeEventListener("keydown", onKeyDown, { capture: true });
   }, [
-    activeTab,
+    activeTab?.id,
+    activeTab?.totalPages,
     zenMode,
     searchOpen,
     historyOpen,
+    helpOpen,
     store.openFilePicker,
     store.closeTab,
     store.reopenClosedTab,
     store.toggleSidebarCollapsed,
     store.cycleTab,
     store.updateTabReadingState,
+    store.adjustTabZoom,
     handleToggleBookmark,
   ]);
 
@@ -337,6 +382,7 @@ export function App() {
           }
           onCheckUpdates={() => void updater.checkForUpdates(false)}
           checkingUpdates={updater.status === "checking"}
+          onBeforeClose={store.flushAllPendingSaves}
         />
       )}
 
@@ -369,12 +415,12 @@ export function App() {
                 onToggleBookmark={() => void handleToggleBookmark()}
                 onToggleSearch={() => setSearchOpen((v) => !v)}
                 onEnterZen={() => setZenMode(true)}
-                onBeforeClose={store.flushAllPendingSaves}
+                onOpenHelp={() => setHelpOpen(true)}
               />
             )}
 
             {zenMode && (
-              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 px-3.5 py-1.5 bg-[var(--bg-sidebar)]/90 backdrop-blur-md border border-[var(--border-strong)] shadow-xl text-xs opacity-60 hover:opacity-100 transition-opacity select-none">
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 px-4 py-1.5 rounded-full macos-glass border border-[var(--border-strong)] macos-shadow text-xs opacity-65 hover:opacity-100 transition-opacity select-none">
                 <span className="tabular-nums text-[var(--text-secondary)]">
                   p. {activeTab.lastPage}
                   {activeTab.totalPages > 0 ? ` / ${activeTab.totalPages}` : ""}
@@ -382,7 +428,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setZenMode(false)}
-                  className="btn-press flex items-center gap-1.5 px-2 py-0.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-medium"
+                  className="btn-press flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-medium"
                 >
                   <EyeOff className="w-3 h-3" />
                   <span>Exit Zen (F11)</span>
@@ -390,9 +436,10 @@ export function App() {
               </div>
             )}
 
-            <div className="relative flex-1 flex min-h-0 overflow-clip">
+            <div className="relative flex-1 flex min-w-0 min-h-0 overflow-clip">
               <SearchBar
                 open={searchOpen}
+                focusNonce={searchFocusNonce}
                 query={searchQuery}
                 matchCount={searchMatches.length}
                 activeMatchIdx={activeMatchIdx}
@@ -417,6 +464,7 @@ export function App() {
               />
 
               <PdfViewer
+                key={activeTab.id}
                 tab={activeTab}
                 paperMode={store.paperMode}
                 jumpRequest={jumpRequest}
@@ -429,6 +477,10 @@ export function App() {
                 onUpdateState={handleUpdateTabState}
                 onRelocateFile={(id, p) => void store.relocateTabFile(id, p)}
                 onCloseTab={(id) => void store.closeTab(id)}
+                onSearchSelection={(text) => {
+                  setSearchQuery(text);
+                  setSearchOpen(true);
+                }}
               />
 
               {!zenMode && (
@@ -449,9 +501,23 @@ export function App() {
           <div className="flex-1 flex flex-col min-h-0">
             <div
               data-tauri-drag-region
-              className="h-11 shrink-0 flex items-center justify-end bg-[var(--bg-sidebar)] border-b border-[var(--border-subtle)]"
+              onDoubleClick={(e) => {
+                if (
+                  (e.target as HTMLElement).hasAttribute("data-tauri-drag-region")
+                ) {
+                  void getCurrentWindow().toggleMaximize();
+                }
+              }}
+              className="h-12 shrink-0 flex items-center justify-end px-4 bg-[var(--bg-app)]/95 backdrop-blur-xl border-b border-[var(--border-subtle)]"
             >
-              <WindowControls onBeforeClose={store.flushAllPendingSaves} />
+              <button
+                type="button"
+                onClick={() => setHelpOpen(true)}
+                title="Help & Shortcuts (F1)"
+                className="btn-press p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
             </div>
             <EmptyState
               closedCount={store.closedCount}
@@ -463,8 +529,8 @@ export function App() {
         )}
 
         {dragOverWindow && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-xs border-2 border-dashed border-[var(--border-strong)] pointer-events-none">
-            <div className="px-6 py-4 bg-[var(--bg-sidebar)] border border-[var(--border-strong)] shadow-2xl text-sm font-medium">
+          <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/45 backdrop-blur-sm border-2 border-dashed border-[var(--accent-line)] pointer-events-none">
+            <div className="px-6 py-4 rounded-2xl macos-glass border border-[var(--border-strong)] macos-shadow text-sm font-medium">
               Drop PDF file(s) to open
             </div>
           </div>
@@ -512,6 +578,12 @@ export function App() {
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         onOpenPath={(path) => void store.openFiles([path])}
+      />
+
+      <HelpModal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        onCheckUpdates={() => void updater.checkForUpdates(false)}
       />
     </div>
   );

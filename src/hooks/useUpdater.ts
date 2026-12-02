@@ -39,7 +39,14 @@ export function useUpdater() {
       }
     } catch (err) {
       if (!silent) {
-        setErrorMessage(err instanceof Error ? err.message : String(err));
+        const raw = err instanceof Error ? err.message : String(err);
+        const friendly =
+          raw.includes("404") ||
+          raw.toLowerCase().includes("error sending request") ||
+          raw.toLowerCase().includes("could not fetch")
+            ? "No published update found yet or unable to reach GitHub."
+            : raw;
+        setErrorMessage(friendly);
         setStatus("error");
       }
     }

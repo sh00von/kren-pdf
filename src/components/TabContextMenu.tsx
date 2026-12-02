@@ -65,7 +65,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
     <div
       ref={menuRef}
       style={menuStyle}
-      className="fixed z-50 w-52 py-1.5 bg-[var(--bg-sidebar)] border border-[var(--border-strong)] shadow-2xl text-xs animate-popover-in select-none"
+      className="fixed z-50 w-52 p-1.5 rounded-xl macos-glass border border-[var(--border-strong)] macos-shadow text-xs animate-popover-in select-none"
     >
       <button
         type="button"
@@ -73,12 +73,12 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           onTogglePin(tab.id);
           onCloseMenu();
         }}
-        className="w-full flex items-center gap-2.5 px-3 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+        className="group/item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[var(--text-primary)] hover:bg-[var(--accent-line)] hover:text-white transition-colors"
       >
         {tab.isPinned ? (
-          <PinOff className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+          <PinOff className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-white" />
         ) : (
-          <Pin className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+          <Pin className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-white" />
         )}
         <span>{tab.isPinned ? "Unpin Tab" : "Pin Tab"}</span>
       </button>
@@ -89,9 +89,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           onRevealInExplorer(tab.docPath);
           onCloseMenu();
         }}
-        className="w-full flex items-center gap-2.5 px-3 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+        className="group/item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[var(--text-primary)] hover:bg-[var(--accent-line)] hover:text-white transition-colors"
       >
-        <FolderOpen className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+        <FolderOpen className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-white" />
         <span>Reveal in Explorer</span>
       </button>
 
@@ -101,13 +101,13 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           void navigator.clipboard?.writeText(tab.docPath);
           onCloseMenu();
         }}
-        className="w-full flex items-center gap-2.5 px-3 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+        className="group/item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[var(--text-primary)] hover:bg-[var(--accent-line)] hover:text-white transition-colors"
       >
-        <Copy className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+        <Copy className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-white" />
         <span>Copy File Path</span>
       </button>
 
-      <div className="my-1 border-t border-[var(--border-subtle)]" />
+      <div className="my-1 mx-1.5 border-t border-[var(--border-subtle)]" />
 
       <button
         type="button"
@@ -115,9 +115,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           onCloseTab(tab.id);
           onCloseMenu();
         }}
-        className="w-full flex items-center gap-2.5 px-3 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+        className="group/item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[var(--text-primary)] hover:bg-[var(--accent-line)] hover:text-white transition-colors"
       >
-        <X className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+        <X className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-white" />
         <span>Close Tab</span>
       </button>
 
@@ -128,9 +128,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           onCloseOthers(tab.id);
           onCloseMenu();
         }}
-        className="w-full flex items-center gap-2.5 px-3 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors"
+        className="group/item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[var(--text-primary)] hover:bg-[var(--accent-line)] hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors"
       >
-        <XCircle className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+        <XCircle className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-white" />
         <span>Close Other Tabs</span>
       </button>
 
@@ -141,9 +141,9 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           onCloseBelow(tab.id);
           onCloseMenu();
         }}
-        className="w-full flex items-center gap-2.5 px-3 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors"
+        className="group/item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[var(--text-primary)] hover:bg-[var(--accent-line)] hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors"
       >
-        <XCircle className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+        <XCircle className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-white" />
         <span>Close Tabs Below</span>
       </button>
     </div>

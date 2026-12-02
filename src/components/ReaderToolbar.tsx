@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  HelpCircle,
   PanelRight,
   Printer,
   RotateCw,
@@ -14,7 +15,6 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { PaperMode } from "../types/reader";
-import { WindowControls } from "./WindowControls";
 
 interface ReaderToolbarProps {
   title: string;
@@ -35,7 +35,7 @@ interface ReaderToolbarProps {
   onToggleBookmark: () => void;
   onToggleSearch: () => void;
   onEnterZen: () => void;
-  onBeforeClose?: () => Promise<void>;
+  onOpenHelp: () => void;
 }
 
 const ZOOM_PRESETS = [0.75, 1.0, 1.25, 1.5, 2.0];
@@ -59,7 +59,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
   onToggleBookmark,
   onToggleSearch,
   onEnterZen,
-  onBeforeClose,
+  onOpenHelp,
 }) => {
   const [pageInput, setPageInput] = useState(String(currentPage));
   const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
@@ -104,7 +104,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
           void getCurrentWindow().toggleMaximize();
         }
       }}
-      className="h-11 shrink-0 flex items-center justify-between gap-2 pl-3 bg-[var(--bg-sidebar)] border-b border-[var(--border-subtle)] select-none overflow-hidden"
+      className="h-12 shrink-0 flex items-center justify-between gap-3 px-4 bg-[var(--bg-app)]/95 backdrop-blur-xl border-b border-[var(--border-subtle)] select-none"
     >
       {/* Left: Title (Draggable) */}
       <div
@@ -113,21 +113,21 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
       >
         <span
           data-tauri-drag-region
-          className="text-xs font-medium truncate text-[var(--text-secondary)]"
+          className="text-[13px] font-semibold tracking-[-0.01em] truncate text-[var(--text-primary)]"
         >
           {title}
         </span>
       </div>
 
       {/* Center: Page navigation + Zoom Presets + Paper Mode */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        <div className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-1.5 py-0.5 tabular-nums">
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-1 py-0.5 tabular-nums">
           <button
             type="button"
             onClick={() => onGoToPage(Math.max(1, currentPage - 1))}
             disabled={currentPage <= 1}
             title="Previous page"
-            className="btn-press p-1 hover:bg-[var(--bg-surface-hover)] disabled:opacity-35"
+            className="btn-press p-1 rounded-md hover:bg-[var(--bg-surface-hover)] disabled:opacity-30 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -143,9 +143,9 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
                 (e.target as HTMLInputElement).blur();
               }
             }}
-            className="w-10 text-center text-xs bg-transparent focus:outline-none text-[var(--text-primary)] font-medium tabular-nums"
+            className="w-9 text-center text-xs bg-transparent focus:outline-none text-[var(--text-primary)] font-medium tabular-nums"
           />
-          <span className="text-xs text-[var(--text-muted)] pr-1">
+          <span className="text-xs text-[var(--text-muted)] pr-1.5">
             / {totalPages || "–"}
           </span>
 
@@ -156,7 +156,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
             }
             disabled={totalPages > 0 && currentPage >= totalPages}
             title="Next page"
-            className="btn-press p-1 hover:bg-[var(--bg-surface-hover)] disabled:opacity-35"
+            className="btn-press p-1 rounded-md hover:bg-[var(--bg-surface-hover)] disabled:opacity-30 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -165,7 +165,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
         {/* Zoom Controls + Popover */}
         <div
           ref={zoomMenuRef}
-          className="relative flex items-center gap-0.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-1 py-0.5 tabular-nums"
+          className="relative flex items-center gap-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-1 py-0.5 tabular-nums"
         >
           <button
             type="button"
@@ -173,7 +173,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
               onZoomChange(Math.max(0.4, Number((zoom - 0.15).toFixed(2))))
             }
             title="Zoom out (Ctrl+-)"
-            className="btn-press p-1 hover:bg-[var(--bg-surface-hover)]"
+            className="btn-press p-1 rounded-md hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
@@ -182,7 +182,7 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
             type="button"
             onClick={() => setZoomMenuOpen((v) => !v)}
             title="Zoom presets"
-            className="btn-press flex items-center gap-0.5 px-1.5 py-0.5 hover:bg-[var(--bg-surface-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="btn-press flex items-center gap-0.5 px-1.5 py-0.5 rounded-md hover:bg-[var(--bg-surface-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <span>{Math.round(zoom * 100)}%</span>
             <ChevronDown className="w-3 h-3 opacity-60" />
@@ -194,20 +194,20 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
               onZoomChange(Math.min(3.5, Number((zoom + 0.15).toFixed(2))))
             }
             title="Zoom in (Ctrl+=)"
-            className="btn-press p-1 hover:bg-[var(--bg-surface-hover)]"
+            className="btn-press p-1 rounded-md hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
 
           {zoomMenuOpen && (
-            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-36 py-1 bg-[var(--bg-sidebar)] border border-[var(--border-strong)] shadow-2xl z-40 text-xs animate-popover-in">
+            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-40 p-1 rounded-xl macos-glass border border-[var(--border-strong)] macos-shadow z-40 text-xs animate-popover-in">
               <button
                 type="button"
                 onClick={() => {
                   onFitWidth();
                   setZoomMenuOpen(false);
                 }}
-                className="w-full px-3 py-1.5 text-left hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)]"
+                className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--accent-line)] hover:text-white text-[var(--text-primary)] transition-colors"
               >
                 Fit Width
               </button>
@@ -217,11 +217,11 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
                   onFitPage();
                   setZoomMenuOpen(false);
                 }}
-                className="w-full px-3 py-1.5 text-left hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)]"
+                className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--accent-line)] hover:text-white text-[var(--text-primary)] transition-colors"
               >
                 Fit Page
               </button>
-              <div className="my-1 border-t border-[var(--border-subtle)]" />
+              <div className="my-1 mx-1.5 border-t border-[var(--border-subtle)]" />
               {ZOOM_PRESETS.map((preset) => (
                 <button
                   key={preset}
@@ -230,23 +230,26 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
                     onZoomChange(preset);
                     setZoomMenuOpen(false);
                   }}
-                  className={`w-full px-3 py-1 text-left hover:bg-[var(--bg-surface-hover)] flex items-center justify-between ${
+                  className={`w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--accent-line)] hover:text-white flex items-center justify-between transition-colors ${
                     Math.abs(zoom - preset) < 0.02
                       ? "text-[var(--accent-text)] font-semibold"
-                      : "text-[var(--text-secondary)]"
+                      : "text-[var(--text-primary)]"
                   }`}
                 >
                   <span>{Math.round(preset * 100)}%</span>
+                  {Math.abs(zoom - preset) < 0.02 && (
+                    <span className="text-[10px]">✓</span>
+                  )}
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        {/* Paper Mode Selector */}
+        {/* macOS Segmented Paper Mode Selector */}
         <div
           title="PDF Paper Filter"
-          className="flex items-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-0.5 text-[11px]"
+          className="flex items-center rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-0.5 text-[11px]"
         >
           {(
             [
@@ -259,9 +262,9 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
               key={m.id}
               type="button"
               onClick={() => onPaperModeChange(m.id)}
-              className={`btn-press px-2 py-0.5 font-medium transition-colors ${
+              className={`btn-press px-2.5 py-0.5 rounded-[6px] font-medium transition-all ${
                 paperMode === m.id
-                  ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] shadow-xs"
+                  ? "bg-[var(--bg-active-tab)] text-[var(--text-primary)] shadow-xs"
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -274,13 +277,13 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
           type="button"
           onClick={onRotate}
           title="Rotate 90°"
-          className="btn-press p-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          className="btn-press p-1.5 rounded-lg hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         >
-          <RotateCw className="w-3.5 h-3.5" />
+          <RotateCw className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Right: Bookmark, Search, Print, Drawer, Zen */}
+      {/* Right: Borderless macOS Toolbar Icons */}
       <div
         data-tauri-drag-region
         className="flex items-center justify-end gap-1 shrink-0 h-full"
@@ -289,14 +292,14 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
           type="button"
           onClick={onToggleBookmark}
           title="Bookmark current page (Ctrl+D)"
-          className={`btn-press p-1.5 border transition-colors ${
+          className={`btn-press p-1.5 rounded-lg transition-colors ${
             isBookmarked
-              ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
-              : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+              ? "bg-[var(--accent-soft)] text-[var(--accent-text)]"
+              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
           }`}
         >
           <Bookmark
-            className="w-3.5 h-3.5"
+            className="w-4 h-4"
             fill={isBookmarked ? "currentColor" : "none"}
           />
         </button>
@@ -305,44 +308,51 @@ export const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
           type="button"
           onClick={onToggleSearch}
           title="Find in PDF (Ctrl+F)"
-          className="btn-press p-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+          className="btn-press p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
         >
-          <Search className="w-3.5 h-3.5" />
+          <Search className="w-4 h-4" />
         </button>
 
         <button
           type="button"
           onClick={onPrint}
           title="Print (Ctrl+P)"
-          className="btn-press p-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+          className="btn-press p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
         >
-          <Printer className="w-3.5 h-3.5" />
+          <Printer className="w-4 h-4" />
         </button>
 
         <button
           type="button"
           onClick={onToggleDrawer}
           title="Outline, Thumbnails & Bookmarks"
-          className={`btn-press p-1.5 border transition-colors ${
+          className={`btn-press p-1.5 rounded-lg transition-colors ${
             drawerOpen
-              ? "bg-[var(--bg-active-tab)] border-[var(--border-strong)] text-[var(--text-primary)]"
-              : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+              ? "bg-[var(--accent-soft)] text-[var(--accent-text)]"
+              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
           }`}
         >
-          <PanelRight className="w-3.5 h-3.5" />
+          <PanelRight className="w-4 h-4" />
         </button>
 
         <button
           type="button"
           onClick={onEnterZen}
           title="Zen Focus Mode (F11)"
-          className="btn-press p-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+          className="btn-press p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
         >
-          <Eye className="w-3.5 h-3.5" />
+          <Eye className="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenHelp}
+          title="Help & Shortcuts (F1)"
+          className="btn-press p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+        >
+          <HelpCircle className="w-4 h-4" />
         </button>
       </div>
-
-      <WindowControls onBeforeClose={onBeforeClose} />
     </header>
   );
 };

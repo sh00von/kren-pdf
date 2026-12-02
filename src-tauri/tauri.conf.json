@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Kren",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "identifier": "com.kren.reader",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -20,7 +20,7 @@
         "resizable": true,
         "decorations": false,
         "visible": false,
-        "backgroundColor": "#18181b",
+        "backgroundColor": "#1c1c1e",
         "dragDropEnabled": true
       }
     ],

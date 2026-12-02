@@ -26,16 +26,16 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   }, []);
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--bg-canvas)] overflow-y-auto">
+    <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--bg-canvas)] overflow-y-auto animate-page-in">
       <div className="w-full max-w-lg space-y-6">
-        <div className="text-center space-y-2">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--accent-text)] shadow-sm">
+        <div className="text-center space-y-2.5">
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-[var(--bg-sidebar)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--accent-text)] shadow-sm">
             <FileText className="w-6 h-6" />
           </div>
-          <h1 className="text-xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Ready to read
           </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
+          <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
             Drag and drop any PDF here, or open a file to resume right where
             you left off.
           </p>
@@ -45,7 +45,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           <button
             type="button"
             onClick={onOpenFile}
-            className="btn-press flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] text-sm font-medium shadow-sm"
+            className="btn-press flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] text-xs font-medium shadow-xs"
           >
             <FolderOpen className="w-4 h-4" />
             <span>Open PDF (Ctrl+O)</span>
@@ -55,7 +55,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <button
               type="button"
               onClick={onReopenClosed}
-              className="btn-press flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-sm font-medium"
+              className="btn-press flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--bg-sidebar)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-xs font-medium"
             >
               <RotateCcw className="w-4 h-4 text-[var(--accent-text)]" />
               <span>Reopen Closed (Ctrl+Shift+T)</span>
@@ -67,7 +67,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           <button
             type="button"
             onClick={() => void api.setDefaultPdfApp().catch(console.error)}
-            className="btn-press flex items-center gap-1.5 px-3 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] border border-transparent hover:border-[var(--border-subtle)]"
+            className="btn-press flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] border border-transparent hover:border-[var(--border-subtle)]"
           >
             <Settings className="w-3.5 h-3.5" />
             <span>Set Kren as Default PDF Reader</span>
@@ -75,8 +75,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         </div>
 
         {recent.length > 0 && (
-          <div className="rounded-xl bg-[var(--bg-sidebar)] border border-[var(--border-subtle)] p-3 space-y-2">
-            <div className="flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="rounded-2xl bg-[var(--bg-sidebar)]/80 border border-[var(--border-subtle)] p-3.5 space-y-2 shadow-xs">
+            <div className="flex items-center gap-1.5 px-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               <Clock className="w-3.5 h-3.5" />
               <span>Continue Reading</span>
             </div>
@@ -94,7 +94,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                     key={doc.path}
                     type="button"
                     onClick={() => onOpenPath(doc.path)}
-                    className="w-full text-left flex items-center justify-between gap-3 px-3 py-2 rounded-lg hover:bg-[var(--bg-surface-hover)] transition-colors"
+                    className="btn-press w-full text-left flex items-center justify-between gap-3 px-3 py-2 rounded-xl hover:bg-[var(--bg-surface-hover)] transition-colors"
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-medium truncate">

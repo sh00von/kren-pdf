@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   FileText,
   FolderOpen,
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import type { TabItem } from "../types/reader";
+import { WindowControls } from "./WindowControls";
 
 interface VerticalSidebarProps {
   tabs: TabItem[];
@@ -36,6 +38,7 @@ interface VerticalSidebarProps {
   onTabContextMenu: (e: React.MouseEvent, tab: TabItem) => void;
   onCheckUpdates: () => void;
   checkingUpdates: boolean;
+  onBeforeClose?: () => Promise<void>;
 }
 
 export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
@@ -57,6 +60,7 @@ export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
   onTabContextMenu,
   onCheckUpdates,
   checkingUpdates,
+  onBeforeClose,
 }) => {
   const [filter, setFilter] = useState("");
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -92,30 +96,36 @@ export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
     window.addEventListener("mouseup", onUp);
   };
 
-  // Sleek 52px collapsed icon rail
+  // Sleek 64px collapsed macOS icon rail with top-left traffic lights
   if (collapsed) {
     return (
-      <aside className="w-[52px] shrink-0 h-full flex flex-col items-center bg-[var(--bg-sidebar)] border-r border-[var(--border-subtle)] select-none">
+      <aside className="w-16 shrink-0 h-full flex flex-col items-center bg-[var(--bg-sidebar)]/95 backdrop-blur-xl border-r border-[var(--border-subtle)] select-none">
         <div
           data-tauri-drag-region
-          className="w-full h-11 flex items-center justify-center border-b border-[var(--border-subtle)]"
+          onDoubleClick={(e) => {
+            if ((e.target as HTMLElement).hasAttribute("data-tauri-drag-region")) {
+              void getCurrentWindow().toggleMaximize();
+            }
+          }}
+          className="w-full h-12 flex items-center justify-center border-b border-[var(--border-subtle)]"
         >
+          <WindowControls onBeforeClose={onBeforeClose} />
+        </div>
+
+        <div className="py-2.5 flex flex-col items-center gap-1.5 border-b border-[var(--border-subtle)] w-full px-2">
           <button
             type="button"
             onClick={onToggleCollapse}
             title="Expand sidebar (Ctrl+B)"
-            className="btn-press p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+            className="btn-press w-9 h-8 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] flex items-center justify-center"
           >
             <PanelLeftOpen className="w-4 h-4" />
           </button>
-        </div>
-
-        <div className="py-2 flex flex-col items-center gap-1.5 border-b border-[var(--border-subtle)] w-full px-1.5">
           <button
             type="button"
             onClick={onOpenFile}
             title="Open PDF (Ctrl+O)"
-            className="btn-press w-8 h-8 rounded-lg bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] flex items-center justify-center shadow-sm"
+            className="btn-press w-9 h-8 rounded-lg bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] flex items-center justify-center shadow-xs"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -124,7 +134,7 @@ export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
             onClick={onReopenClosed}
             disabled={closedCount === 0}
             title="Reopen closed tab (Ctrl+Shift+T)"
-            className="btn-press relative w-8 h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-35 disabled:pointer-events-none text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
+            className="btn-press relative w-9 h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-35 disabled:pointer-events-none text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             {closedCount > 0 && (
@@ -135,7 +145,7 @@ export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 w-full overflow-y-auto py-2 px-1.5 space-y-1.5 flex flex-col items-center">
+        <div className="flex-1 w-full overflow-y-auto py-2 px-2 space-y-1.5 flex flex-col items-center">
           {tabs.map((tab) => {
             const initial = tab.title.trim().charAt(0).toUpperCase() || "P";
             return (
@@ -156,27 +166,24 @@ export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
                 title={`${tab.title} (p. ${tab.lastPage}${
                   tab.totalPages > 0 ? `/${tab.totalPages}` : ""
                 })`}
-                className={`btn-press relative w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0 border ${
+                className={`btn-press relative w-9 h-9 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0 transition-all ${
                   tab.isActive
-                    ? "bg-[var(--bg-active-tab)] border-[var(--border-strong)] text-[var(--text-primary)] shadow-xs"
-                    : "bg-[var(--bg-surface)] border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+                    ? "bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-line)]/40 shadow-xs"
+                    : "bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
                 }`}
               >
-                {tab.isActive && (
-                  <span className="absolute -left-1.5 top-1.5 bottom-1.5 w-0.5 rounded-r bg-[var(--accent-line)]" />
-                )}
                 <span>{initial}</span>
               </button>
             );
           })}
         </div>
 
-        <div className="py-2 flex flex-col items-center gap-1.5 border-t border-[var(--border-subtle)] w-full px-1.5">
+        <div className="py-2.5 flex flex-col items-center gap-1.5 border-t border-[var(--border-subtle)] w-full px-2">
           <button
             type="button"
             onClick={onOpenHistory}
             title="Reading History (Ctrl+H)"
-            className="btn-press w-8 h-8 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] flex items-center justify-center"
+            className="btn-press w-9 h-8 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] flex items-center justify-center"
           >
             <History className="w-4 h-4" />
           </button>
@@ -184,7 +191,7 @@ export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
             type="button"
             onClick={onToggleTheme}
             title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className="btn-press w-8 h-8 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] flex items-center justify-center"
+            className="btn-press w-9 h-8 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] flex items-center justify-center"
           >
             {theme === "dark" ? (
               <Sun className="w-4 h-4" />
@@ -239,15 +246,12 @@ export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
         }}
         onClick={() => onSelectTab(tab.id)}
         title={`${tab.title}\n${tab.docPath}`}
-        className={`group relative flex flex-col gap-1 rounded-lg px-2.5 py-2 cursor-pointer transition-colors duration-150 select-none border ${
+        className={`group relative flex flex-col gap-1 rounded-lg px-2.5 py-2 cursor-pointer transition-all duration-150 select-none ${
           tab.isActive
-            ? "bg-[var(--bg-active-tab)] border-[var(--border-strong)] text-[var(--text-primary)] shadow-xs"
-            : "border-transparent hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        } ${dragOverId === tab.id ? "ring-2 ring-[var(--border-strong)]" : ""}`}
+            ? "bg-[var(--accent-soft)] text-[var(--text-primary)] ring-1 ring-[var(--accent-line)]/25 shadow-xs"
+            : "hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        } ${dragOverId === tab.id ? "ring-2 ring-[var(--accent-line)]" : ""}`}
       >
-        {tab.isActive && (
-          <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-[var(--accent-line)]" />
-        )}
 
         <div className="flex items-center gap-2 min-w-0">
           <FileText
@@ -313,33 +317,41 @@ export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
   return (
     <aside
       style={{ width }}
-      className="relative flex flex-col h-full shrink-0 bg-[var(--bg-sidebar)] border-r border-[var(--border-subtle)] select-none"
+      className="relative flex flex-col h-full shrink-0 bg-[var(--bg-sidebar)]/95 backdrop-blur-xl border-r border-[var(--border-subtle)] select-none"
     >
-      {/* Top Header (Draggable) */}
+      {/* macOS Top Header with Traffic Lights (Draggable) */}
       <div
         data-tauri-drag-region
-        className="h-11 flex items-center justify-between px-3 border-b border-[var(--border-subtle)]"
+        onDoubleClick={(e) => {
+          if ((e.target as HTMLElement).hasAttribute("data-tauri-drag-region")) {
+            void getCurrentWindow().toggleMaximize();
+          }
+        }}
+        className="h-12 flex items-center justify-between px-4 border-b border-[var(--border-subtle)]"
       >
-        <div data-tauri-drag-region className="flex items-center gap-2 min-w-0">
-          <img
-            src="/kren-logo.png"
-            alt="Kren"
-            className="w-6 h-6 object-cover shrink-0 pointer-events-none"
-          />
-          <span
-            data-tauri-drag-region
-            className="text-sm font-semibold tracking-tight truncate"
-          >
-            Kren
-          </span>
+        <div data-tauri-drag-region className="flex items-center gap-3 min-w-0">
+          <WindowControls onBeforeClose={onBeforeClose} />
+          <div data-tauri-drag-region className="flex items-center gap-1.5 min-w-0">
+            <img
+              src="/kren-logo.png"
+              alt="Kren"
+              className="w-4 h-4 rounded object-cover shrink-0 pointer-events-none"
+            />
+            <span
+              data-tauri-drag-region
+              className="text-[13px] font-semibold tracking-tight truncate text-[var(--text-secondary)]"
+            >
+              Kren
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           <button
             type="button"
             onClick={onToggleTheme}
             title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className="btn-press p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+            className="btn-press p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
           >
             {theme === "dark" ? (
               <Sun className="w-4 h-4" />
@@ -351,7 +363,7 @@ export const VerticalSidebar: React.FC<VerticalSidebarProps> = ({
             type="button"
             onClick={onToggleCollapse}
             title="Collapse to icon rail (Ctrl+B)"
-            className="btn-press p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+            className="btn-press p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
